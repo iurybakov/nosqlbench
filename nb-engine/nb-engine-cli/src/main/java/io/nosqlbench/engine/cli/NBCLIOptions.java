@@ -43,6 +43,8 @@ import java.security.InvalidParameterException;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static java.lang.Integer.parseInt;
+
 /**
  * No CLI parser lib is useful for command structures, it seems. So we have this instead, which is
  * good enough. If something better is needed later, this can be replaced.
@@ -127,6 +129,11 @@ public class NBCLIOptions {
     private static final String ENABLE_LOGGED_METRICS = "--enable-logged-metrics";
     private static final String DISABLE_LOGGED_METRICS = "--disable-logged-metrics";
     private static final String REPORT_PROMPUSH_TO = "--report-prompush-to";
+    private static final String REPORT_PROMSCRAPE_TO = "--report-promscrape-to";
+    private static final String REPORT_PROMSCRAPE_INTERVAL = "--report-promscrape-interval";
+    private static final String REPORT_PROMSCRAPE_BACKLOG = "--report-promscrape-backlog";
+    private static final String REPORT_PROMSCRAPE_MAX_CONCURRENT = "--report-promscrape-max-concurrent";
+    private static final String REPORT_PROMSCRAPE_PATH = "--report-promscrape-path";
     private static final String PROMPUSH_API_KEYFILE = "--prompush-apikeyfile";
     private static final String GRAPHITE_LOG_LEVEL = "--graphite-log-level";
     private static final String REPORT_CSV_TO = "--report-csv-to";
@@ -173,6 +180,12 @@ public class NBCLIOptions {
     private String wantsActivityHelpFor;
     private boolean wantsActivityTypes;
     private boolean wantsBasicHelp;
+    private String promScrapeBindAddress;
+    private int promScrapePort = 9142;
+    private long promScrapeIntervalMillis = 5000L;
+    private int promScrapeBacklog = 2;
+    private int promScrapeMaxConcurrent = 2;
+    private String promScrapePath = "/metrics";
     private String reportGraphiteTo;
     private String reportPromPushTo;
     private String prompushApikeyfile;
@@ -451,6 +464,30 @@ public class NBCLIOptions {
                     arglist.removeFirst();
                     this.reportPromPushTo = arglist.removeFirst();
                     break;
+                case NBCLIOptions.REPORT_PROMSCRAPE_TO:
+                    arglist.removeFirst();
+                    String[] hostPort = this.readWordOrThrow(arglist, "host or host:port").split(":");
+                    this.promScrapeBindAddress = hostPort[0];
+                    if (hostPort.length > 1) {
+                        this.promScrapePort = parseInt(hostPort[1]);
+                    }
+                    break;
+                case NBCLIOptions.REPORT_PROMSCRAPE_INTERVAL:
+                    arglist.removeFirst();
+                    this.promScrapeIntervalMillis = parseInt(this.readWordOrThrow(arglist, "interval value"));
+                    break;
+                case NBCLIOptions.REPORT_PROMSCRAPE_BACKLOG:
+                    arglist.removeFirst();
+                    this.promScrapeBacklog = parseInt(this.readWordOrThrow(arglist, "backlog value"));
+                    break;
+                case NBCLIOptions.REPORT_PROMSCRAPE_MAX_CONCURRENT:
+                    arglist.removeFirst();
+                    this.promScrapeMaxConcurrent = parseInt(this.readWordOrThrow(arglist, "max concurrent value"));
+                    break;
+                case NBCLIOptions.REPORT_PROMSCRAPE_PATH:
+                    arglist.removeFirst();
+                    this.promScrapePath = this.readWordOrThrow(arglist, "path value");
+                    break;
                 case NBCLIOptions.PROMPUSH_API_KEYFILE:
                     arglist.removeFirst();
                     this.prompushApikeyfile = arglist.removeFirst();
@@ -485,7 +522,7 @@ public class NBCLIOptions {
                     break;
                 case NBCLIOptions.LOGS_MAX:
                     arglist.removeFirst();
-                    this.logsMax = Integer.parseInt(this.readWordOrThrow(arglist, "max logfiles to keep"));
+                    this.logsMax = parseInt(this.readWordOrThrow(arglist, "max logfiles to keep"));
                     break;
                 case NBCLIOptions.LOGS_LEVEL:
                     arglist.removeFirst();
@@ -610,7 +647,7 @@ public class NBCLIOptions {
                     break;
                 case NBCLIOptions.HDR_DIGITS:
                     arglist.removeFirst();
-                    this.hdr_digits = Integer.parseInt(this.readWordOrThrow(arglist, "significant digits"));
+                    this.hdr_digits = parseInt(this.readWordOrThrow(arglist, "significant digits"));
                     break;
                 case NBCLIOptions.PROGRESS:
                     arglist.removeFirst();
@@ -665,7 +702,7 @@ public class NBCLIOptions {
                     break;
                 case NBCLIOptions.REPORT_INTERVAL:
                     arglist.removeFirst();
-                    this.reportInterval = Integer.parseInt(this.readWordOrThrow(arglist, "report interval"));
+                    this.reportInterval = parseInt(this.readWordOrThrow(arglist, "report interval"));
                     break;
                 case NBCLIOptions.REPORT_CSV_TO:
                     arglist.removeFirst();
@@ -931,6 +968,30 @@ public class NBCLIOptions {
 
     public Optional<String> wantsReportPromPushTo() {
         return Optional.ofNullable(this.reportPromPushTo);
+    }
+
+    public int getPromScrapePort() {
+        return promScrapePort;
+    }
+
+    public long getPromScrapeIntervalMillis() {
+        return promScrapeIntervalMillis;
+    }
+
+    public int getPromScrapeBacklog() {
+        return promScrapeBacklog;
+    }
+
+    public int getPromScrapeMaxConcurrent() {
+        return promScrapeMaxConcurrent;
+    }
+
+    public String getPromScrapeBindAddress() {
+        return promScrapeBindAddress;
+    }
+
+    public String getPromScrapePath() {
+        return promScrapePath;
     }
 
     public String wantsMetricsPrefix() {

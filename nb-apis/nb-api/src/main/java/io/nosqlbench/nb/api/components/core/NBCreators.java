@@ -170,6 +170,25 @@ public class NBCreators {
         return reporter;
     }
 
+    public HttpMetricsServerReporter httpServerReporter(NBLabels extraLabels,
+                                                        long intervalMillis,
+                                                        String bindAddress,
+                                                        String urlPath,
+                                                        int port,
+                                                        int backlog,
+                                                        int maxConcurrentRequests) {
+        return HttpMetricsServerReporter.getInstance(
+            this.base,
+            extraLabels,
+            intervalMillis,
+            bindAddress,
+            urlPath,
+            port,
+            backlog,
+            maxConcurrentRequests
+        );
+    }
+
     public BobyqaOptimizerInstance bobyqaOptimizer() {
         return new BobyqaOptimizerInstance(base);
     }

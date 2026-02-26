@@ -26,7 +26,6 @@ import io.nosqlbench.nb.api.engine.metrics.view.MetricsView.RateStatistics;
 import io.nosqlbench.nb.api.engine.metrics.view.MetricsView.Sample;
 import io.nosqlbench.nb.api.engine.metrics.view.MetricsView.SummarySample;
 import io.nosqlbench.nb.api.engine.metrics.view.MetricsView.SummaryStatistics;
-import io.nosqlbench.nb.api.labels.NBLabels;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -74,7 +73,19 @@ public final class PromExpositionFormat {
 
     /**
      * Render the provided {@link MetricsView} in OpenMetrics text format, appending
-     * to the supplied {@link StringBuilder}.
+     * to the supplied {@link StringBuilder} without timestamp (Prometheus friendly).
+     *
+     * @param builder output accumulator
+     * @param view immutable metrics view
+     * @return the accumulator provided (for chaining)
+     */
+    public static StringBuilder format(final StringBuilder builder, final MetricsView view) {
+        return format(-1, builder, view);
+    }
+
+    /**
+     * Render the provided {@link MetricsView} in OpenMetrics text format, appending
+     * to the supplied {@link StringBuilder} with timestamp.
      *
      * @param clock observation time source
      * @param builder output accumulator
@@ -83,11 +94,22 @@ public final class PromExpositionFormat {
      */
     public static StringBuilder format(final Clock clock, final StringBuilder builder, final MetricsView view) {
         Objects.requireNonNull(clock, "clock");
+        final Instant instant = clock.instant();
+        return format(instant.toEpochMilli(), builder, view);
+    }
+
+    /**
+     * Render the provided {@link MetricsView} in OpenMetrics text format, appending
+     * to the supplied {@link StringBuilder}.
+     *
+     * @param epochMillis observation time source
+     * @param builder output accumulator
+     * @param view immutable metrics view
+     * @return the accumulator provided (for chaining)
+     */
+    private static StringBuilder format(final long epochMillis, final StringBuilder builder, final MetricsView view) {
         Objects.requireNonNull(builder, "builder");
         Objects.requireNonNull(view, "view");
-
-        final Instant instant = clock.instant();
-        final long epochMillis = instant.toEpochMilli();
         final HeaderRegistry headers = new HeaderRegistry(builder);
 
         for (MetricFamily family : view.families()) {
@@ -227,8 +249,10 @@ public final class PromExpositionFormat {
         }
         buffer.append(' ');
         buffer.append(formatNumber(value));
-        buffer.append(' ');
-        buffer.append(epochMillis);
+        if (epochMillis != -1L) {
+            buffer.append(' ');
+            buffer.append(epochMillis);
+        }
         buffer.append('\n');
     }
 

@@ -521,6 +521,18 @@ public class NBCLI implements Function<String[], Integer>, NBLabeledElement {
                 session.create().sqliteSnapshotReporter(session, cfg.url, cfg.millis, filter, cfg.includeHistograms);
             });
 
+            if (options.getPromScrapeBindAddress() != null) {
+                session.create().httpServerReporter(
+                    NBLabels.forKV(),
+                    options.getPromScrapeIntervalMillis(),
+                    options.getPromScrapeBindAddress(),
+                    options.getPromScrapePath(),
+                    options.getPromScrapePort(),
+                    options.getPromScrapeBacklog(),
+                    options.getPromScrapeMaxConcurrent()
+                );
+            }
+
             options.wantsReportPromPushTo().ifPresent(cfg -> {
                 String[] words = cfg.split(",");
                 String uri;
